@@ -1,0 +1,18 @@
+# Gradle
+.gradle/
+build/
+app/build/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+
+# OS
+.DS_Store
+
+# 빌드 중 내려받는 모델 파일 (워크플로가 매 빌드마다 내려받습니다)
+app/src/main/assets/pose_landmarker_lite.task

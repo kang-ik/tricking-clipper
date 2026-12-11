@@ -1,0 +1,16 @@
+이 폴더(app/src/main/assets/)에 포즈 모델 파일을 넣어 주세요.
+
+필요한 파일 이름
+  pose_landmarker_lite.task      (권장, 약 5.5MB · 빠름)
+  또는 pose_landmarker_full.task  (정확도 우선, 약 9MB)
+
+받는 곳 (Google MediaPipe 공식 모델)
+  https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+  https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
+
+full 을 쓰려면 app/build.gradle.kts 의
+  buildConfigField("String", "POSE_MODEL_ASSET", "\"pose_landmarker_lite.task\"")
+값을 "pose_landmarker_full.task" 로 바꾸면 됩니다.
+
+이 파일이 없으면 앱이 시작할 때
+"포즈 모델이 없습니다: app/src/main/assets/pose_landmarker_lite.task" 안내를 보여 줍니다.

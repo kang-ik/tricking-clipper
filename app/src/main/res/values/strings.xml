@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">트릭킹 컷</string>
+    <string name="share_target_label">트릭킹 컷으로 열기</string>
+    <string name="pick_video">영상 선택</string>
+    <string name="analyze">자동 분석</string>
+    <string name="export_16x9">16:9 저장</string>
+    <string name="export_9x16">9:16 저장</string>
+</resources>
