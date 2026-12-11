@@ -48,6 +48,10 @@ android {
         resources {
             excludes += setOf("/META-INF/{AL2.0,LGPL2.1}")
         }
+        // 네이티브 라이브러리를 APK 안에서 압축해 용량을 줄인다 (설치 시 추출)
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 }
 
