@@ -1,0 +1,73 @@
+# ─────────────────────────────────────────────────────────────
+# 이 파일은 GitHub Actions 에서만 실행됩니다.
+# 실행하려면 .github/workflows/build-apk.yml 경로로 옮겨 커밋하세요.
+#   mkdir -p .github/workflows && git mv ci/build-apk.yml .github/workflows/build-apk.yml
+# (Pickle 의 GitHub 앱 연결에는 workflows 쓰기 권한이 없어 이 경로에만 둡니다)
+# ─────────────────────────────────────────────────────────────
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Download MediaPipe pose model
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fsSL -o app/src/main/assets/pose_landmarker_lite.task \
+            https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+          ls -l app/src/main/assets/pose_landmarker_lite.task
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Prepare release file
+        run: cp app/build/outputs/apk/debug/app-debug.apk tricking-clipper-debug.apk
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v0.1.0-build-${GITHUB_RUN_NUMBER}"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" tricking-clipper-debug.apk -R "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" tricking-clipper-debug.apk \
+              -R "$GITHUB_REPOSITORY" \
+              --title "트릭킹 컷 v0.1.0 (build ${GITHUB_RUN_NUMBER})" \
+              --notes "트릭킹 자동 컷 안드로이드 디버그 빌드입니다.
+
+- 빌드: GitHub Actions run #${GITHUB_RUN_NUMBER}
+- 설치: 폰에서 아래 \`tricking-clipper-debug.apk\` 를 내려받아 실행 (출처를 알 수 없는 앱 설치 허용 필요)
+- 서명: 디버그 키 (테스트용)"
+          fi

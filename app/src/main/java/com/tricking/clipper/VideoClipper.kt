@@ -7,12 +7,12 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.OptIn
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Crop
 import androidx.media3.effect.Presentation
-import androidx.media3.transformer.ClippingConfiguration
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -59,12 +59,16 @@ class VideoClipper(private val context: Context) {
         val outputFile = File(outDir, name)
         if (outputFile.exists()) outputFile.delete()
 
-        val mediaItem = MediaItem.fromUri(source)
-
-        val editedItems = segments.map { seg ->
-            val clipping = ClippingConfiguration.Builder()
-                .setStartPositionMs(seg.startMs)
-                .setEndPositionMs(seg.endMs)
+        // 구간 자르기는 MediaItem 의 ClippingConfiguration 으로 지정한다 (media3 1.4.1)
+        val editedItems: List<EditedMediaItem> = segments.map { seg ->
+            val clippedItem = MediaItem.Builder()
+                .setUri(source)
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(seg.startMs)
+                        .setEndPositionMs(seg.endMs)
+                        .build()
+                )
                 .build()
 
             val effects: Effects =
@@ -73,7 +77,7 @@ class VideoClipper(private val context: Context) {
                     val h = if (sourceHeight > 0) sourceHeight else 1080
                     Effects(
                         emptyList(),
-                        listOf(
+                        listOf<Effect>(
                             verticalCrop(seg.centerX, w, h),
                             Presentation.createForWidthAndHeight(
                                 1080, 1920, Presentation.LAYOUT_SCALE_TO_FIT
@@ -81,18 +85,16 @@ class VideoClipper(private val context: Context) {
                         )
                     )
                 } else {
-                    Effects(emptyList(), emptyList())
+                    Effects.EMPTY
                 }
 
-            EditedMediaItem.Builder(mediaItem)
-                .setClippingConfiguration(clipping)
+            EditedMediaItem.Builder(clippedItem)
                 .setEffects(effects)
                 .build()
         }
 
-        val composition = Composition.Builder(
-            listOf(EditedMediaItemSequence(editedItems))
-        ).build()
+        val sequence = EditedMediaItemSequence(editedItems)
+        val composition = Composition.Builder(listOf(sequence)).build()
 
         val transformer = Transformer.Builder(context)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
